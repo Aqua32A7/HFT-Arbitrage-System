@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/hft/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

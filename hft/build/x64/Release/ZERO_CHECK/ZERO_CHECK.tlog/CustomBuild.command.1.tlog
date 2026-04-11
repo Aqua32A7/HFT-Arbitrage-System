@@ -1,0 +1,10 @@
+^C:\HFT\BUILD\CMAKEFILES\E465D6F2EADA543E01354F2AD5E6E62C\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/hft -BC:/hft/build --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/hft/build/hft_arb_engine.slnx
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
