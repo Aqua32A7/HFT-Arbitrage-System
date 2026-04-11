@@ -1,4 +1,4 @@
-# ⚡ Skywalker Multi-Agent HFT Arbitrage Engine
+# ⚡ Veltrics Multi-Agent HFT Arbitrage Engine
 
 > A microsecond-latency, zero-allocation C++ trading daemon engineered natively for Windows.
 
