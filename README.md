@@ -1,67 +1,113 @@
-# HFT-Arbitrage-System
-A high-fidelity, real-time trading simulation dashboard designed for monitoring high-frequency trading (HFT) executions and autonomous agent health. It combines advanced React state management with physics-based price simulation to create a "live" market environment.
-⚡ ALPHA_V3 | HFT Execution Terminal
-ALPHA_V3 is a high-performance, real-time trading simulation dashboard designed for professional market monitoring. Featuring a "Void-Dark" aesthetic with "Ember-Orange" accents, it provides a high-fidelity environment for tracking algorithmic trading signals and autonomous agent health.
+# ⚡ Skywalker Multi-Agent HFT Arbitrage Engine
 
-📖 Project Overview
-This dashboard is a sophisticated React-based application that simulates the complex data flow of a modern quantitative trading floor. Unlike static dashboards, ALPHA_V3 utilizes a momentum-based physics engine to generate price action, ensuring charts flow with natural market weight rather than erratic random jitter.
+> A microsecond-latency, zero-allocation C++ trading daemon engineered natively for Windows.
 
-The UI is optimized for low-latency visual feedback, featuring a smooth Area Chart with custom SVG filters, a live execution ledger, and a multi-agent monitoring system.
+![C++](https://img.shields.io/badge/C++-20-blue.svg)
+![Build](https://img.shields.io/badge/build-CMake-green.svg)
+![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)
+![Architecture](https://img.shields.io/badge/architecture-Lock--Free-red.svg)
 
-🚀 Key Features
-Momentum Price Engine: Realistic price trends calculated using velocity and friction logic.
+=================================================
+ // VELTRICS MULTI-AGENT ARBITRAGE ENGINE // 
+=================================================
+ [OS: NATIVE WINDOWS]     [THREADS: PINNED]      
+-------------------------------------------------
 
-StoVest Visual Aesthetic: High-contrast UI featuring glowing borders, scanline background effects, and a custom CSS grid.
+                 [ BTC ]                         
+                 /     \                        
+        [LEG 1] /       \ [LEG 2]              
+               /         \                     
+            [ USD ]-------[ ETH ]                
+                   [LEG 3]                       
 
-Live Trade Ledger: A millisecond-precise feed that logs high-frequency BUY/SELL executions via a synchronized Zustand store.
+=================================================
 
-Performance Charting: Smooth monotone interpolation with an Ember-gradient area fill for trend identification.
+## Overview
 
-Agent Status Monitoring: Real-time feedback from modular trading agents (Sensor, Alpha, and Risk) with animated pulse indicators.
+Standard algorithmic trading bots suffer from latency bloat. They ingest data, acquire mutex locks, query databases, and consult standard schedulers before executing a trade. In High-Frequency Trading (HFT), microseconds of latency result in collapsed spreads and missed opportunities.
 
-🛠️ Tech Stack
-Framework: React.js (Vite)
+The **Veltrics HFT Engine** is a dedicated Triangular Arbitrage daemon built to bypass standard computational bottlenecks. Engineered natively for Windows, this system evaluates cross-asset market inefficiencies and triggers execution signals before the wider market can correct.
 
-State Management: Zustand
+## Architectural Flexes
 
-Charts: Recharts (Custom SVG Gradients)
+To achieve sub-microsecond latencies on a preemptively scheduled operating system like Windows, this engine enforces strict, systems-level paradigms:
 
-Styling: Tailwind CSS
+1. **Zero-Allocation Pipeline:** Memory allocation (`new`/`malloc`) requires locking the heap, causing unpredictable latency spikes. This engine pre-allocates 100% of its required memory at startup. Once the execution loop ignites, it operates entirely free of heap allocations and garbage collection.
+2. **Lock-Free Concurrency:** Standard multi-threading uses `std::mutex` to prevent thread collisions, forcing threads to wait at OS-level "red lights." This engine implements custom **Single-Producer Single-Consumer (SPSC) Ring Buffers** using C++20 `std::atomic` operations with strict memory ordering (`acquire`/`release`). Threads share memory by passing data down lock-free pipelines at the speed of the CPU L1 cache.
+3. **Core Affinity (Thread Pinning):** The Windows OS scheduler constantly pauses programs to share CPU time via context switching. This engine utilizes the native Windows API (`SetThreadAffinityMask`) to physically pin specialized agents to specific hardware cores. The OS is blocked from interrupting our critical path, keeping the CPU cache permanently warm.
 
-Icons: Lucide-React
+## Agent Ecosystem & Pipeline
 
-Fonts: JetBrains Mono (Data) & Bebas Neue (Display)
+The system is decoupled into highly specialized, asynchronous agents:
 
-📂 Project Structure
-Plaintext
-src/
-├── components/
-│   ├── AgentRow.jsx    # Status tracking for autonomous bots
-│   ├── PriceChart.jsx  # SVG-accelerated market visualization
-│   ├── StatCard.jsx    # Metric summaries (P&L, Current Price)
-│   └── TradeTable.jsx  # Scrolling live execution feed
-├── store/
-│   └── useTradeStore.js # Centralized state for HFT data synchronization
-├── App.jsx             # Main dashboard assembly and simulation logic
-├── index.css           # Global styles and custom grid/scanline effects
-└── tailwind.config.js  # Custom theme configuration (Void-Dark / Ember)
-📦 Getting Started
-Clone the Repository
+* `MarketDataAgent` **(The Eyes):** Ingests Level 2 order book updates and normalizes them into strict 64-byte aligned structs to fit perfectly within standard CPU cache lines, eliminating false sharing across cores.
+* `ArbEngine` **(The Brain):** Constantly polls the memory arteries, running synthetic triangular math: `Net Rate = (1.0 / Leg_1_Ask) * Leg_2_Bid * Leg_3_Bid * (1.0 - Fee_Rate)^3`.
+* `ExecutionAgent` **(The Trigger):** Listens for positive net-rate signals and instantly formats the execution block. Features a lock-free atomic bridge to push state data out of the critical path.
+* `Visualizer` **(The Telemetry):** A headless, lightweight ANSI terminal dashboard providing real-time execution tracking and margin estimation without stealing CPU cycles from the trading logic.
 
-Bash
-git clone https://github.com/your-username/alpha-v3.git
-cd alpha-v3
-Install Dependencies
+## Project Structure
 
-Bash
-npm install
-Launch the Development Server
+```text
+hft_arb_engine/
+├── CMakeLists.txt
+├── README.md
+└── src/
+    ├── core/
+    │   ├── SpscRingBuffer.hpp      # Lock-free atomic queue
+    │   └── Types.hpp               # Cache-aligned data structs
+    ├── agents/
+    │   ├── MarketDataAgent.hpp
+    │   ├── MarketDataAgent.cpp     # Ingestion & normalization
+    │   ├── ExecutionAgent.hpp
+    │   └── ExecutionAgent.cpp      # Order triggering & atomic bridging
+    ├── strategy/
+    │   ├── ArbEngine.hpp
+    │   └── ArbEngine.cpp           # CPU-bound triangular math
+    ├── visualization/
+    │   ├── Visualizer.hpp
+    │   └── Visualizer.cpp          # ANSI terminal dashboard
+    └── main.cpp                    # Thread spawning & OS pinning
 
-Bash
-npm run dev
-⚙️ Customization
-You can tune the "market volatility" within App.jsx by adjusting the change factor in the setInterval block:
+Prerequisites & Build Instructions
+This project requires a Windows environment equipped for native C++ compilation.
 
-JavaScript
-// Increase the multiplier (e.g., * 100) for more aggressive price swings
-const change = (Math.random() - 0.5) * 40;
+CMake (Version 3.18 or higher)
+
+MSVC Compiler (Available via Visual Studio with the "Desktop development with C++" workload installed)
+
+Compilation
+Open your PowerShell terminal and execute the following:
+
+# 1. Clone the repository
+git clone [https://github.com/yourusername/hft_arb_engine.git](https://github.com/yourusername/hft_arb_engine.git)
+cd hft_arb_engine
+
+# 2. Create the build directory
+mkdir build
+cd build
+
+# 3. Configure the native Windows compiler
+cmake ..
+
+# 4. Compile the highly optimized Release build
+cmake --build . --config Release
+
+Execution
+To run the engine and launch the telemetry dashboard:
+
+.\Release\hft_engine.exe
+
+Note: Because this is a high-performance daemon with unthrottled thread pinning, expect CPU utilization on the pinned cores to reach 100%. Press ESC to initiate a clean SIGTERM shutdown of the memory arteries.
+
+Roadmap & Future Iterations
+[ ] Deterministic CSV Replay: Replace the synthetic data pump with a microsecond-accurate historical replay agent to backtest strategies against real market events (e.g., Flash Crashes).
+
+[ ] Hardware Acceleration (CUDA): Re-integrate parallel GPU execution for evaluating thousands of cross-exchange triangles simultaneously.
+
+[ ] WSL/Linux Port: Adapt the SetThreadAffinityMask logic back to pthread_setaffinity_np for deployment on customized Linux kernels.
+
+Author
+Savinaya K S and Sumanth Halyal
+Systems Engineering | High-Performance Computing
+
+Disclaimer: This software is for educational and hackathon demonstration purposes only. It is not financial advice. Do not connect this to a live brokerage API without extensive risk management systems in place.
